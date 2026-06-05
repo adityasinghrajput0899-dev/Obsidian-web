@@ -34,7 +34,7 @@ app.use(express.static(__dirname, {
 // ============================================
 // PATHS & CONFIGURATION
 // ============================================
-const OBSIDIAN_DB_PATH = process.env.VAULT_PATH || path.join(__dirname, 'Vault/Database');
+const OBSIDIAN_DB_PATH = process.env.VAULT_PATH || path.join(__dirname, 'Obsidian database');
 const CHAT_HISTORY_PATH = process.env.CHAT_DIR || path.join(__dirname, 'Vault/Chats');
 const OLLAMA_BASE_URL = 'http://127.0.0.1:11434';
 const OLLAMA_API = `${OLLAMA_BASE_URL}/api/generate`;

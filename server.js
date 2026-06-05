@@ -21,7 +21,8 @@ const GROQ_MODEL   = process.env.GROQ_MODEL || 'llama-3.1-8b-instant'; // fast, 
 // Middleware
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
-app.use(express.static(path.join(__dirname, '../frontend'), {
+app.use(express.static(__dirname, {
+
   etag: false,
   lastModified: false,
   setHeaders: (res) => {
@@ -33,8 +34,8 @@ app.use(express.static(path.join(__dirname, '../frontend'), {
 // ============================================
 // PATHS & CONFIGURATION
 // ============================================
-const OBSIDIAN_DB_PATH = process.env.VAULT_PATH || path.join(__dirname, '../Vault/Database');
-const CHAT_HISTORY_PATH = process.env.CHAT_DIR || path.join(__dirname, '../Vault/Chats');
+const OBSIDIAN_DB_PATH = process.env.VAULT_PATH || path.join(__dirname, 'Vault/Database');
+const CHAT_HISTORY_PATH = process.env.CHAT_DIR || path.join(__dirname, 'Vault/Chats');
 const OLLAMA_BASE_URL = 'http://127.0.0.1:11434';
 const OLLAMA_API = `${OLLAMA_BASE_URL}/api/generate`;
 
@@ -119,20 +120,25 @@ function broadcast(payload) {
 }
 
 // Watch vault folder — broadcast when files are added/changed/removed
-fs.watch(OBSIDIAN_DB_PATH, { persistent: false }, (eventType, filename) => {
-  if (filename && filename.endsWith('.md')) {
-    console.log(`📂 Vault changed: ${eventType} — ${filename}`);
-    broadcast({ type: 'vault-changed', file: filename });
-  }
-});
+try {
+  fs.watch(OBSIDIAN_DB_PATH, { persistent: false }, (eventType, filename) => {
+    if (filename && filename.endsWith('.md')) {
+      console.log(`📂 Vault changed: ${eventType} — ${filename}`);
+      broadcast({ type: 'vault-changed', file: filename });
+    }
+  });
+} catch (_) { console.log('⚠️ Vault watch skipped (directory may not exist)'); }
 
 // Watch chat history folder — broadcast when new chats are saved
-fs.watch(CHAT_HISTORY_PATH, { persistent: false }, (eventType, filename) => {
-  if (filename && filename.endsWith('.md')) {
-    console.log(`💬 Chat history changed: ${filename}`);
-    broadcast({ type: 'history-changed' });
-  }
-});
+try {
+  fs.watch(CHAT_HISTORY_PATH, { persistent: false }, (eventType, filename) => {
+    if (filename && filename.endsWith('.md')) {
+      console.log(`💬 Chat history changed: ${filename}`);
+      broadcast({ type: 'history-changed' });
+    }
+  });
+} catch (_) { console.log('⚠️ Chat watch skipped (directory may not exist)'); }
+
 
 // ============================================
 // PERSISTENT MEMORY STORE
@@ -519,7 +525,8 @@ function getVaultIndex() {
 }
 
 // Invalidate cache when vault changes
-fs.watch(OBSIDIAN_DB_PATH, { persistent: false }, () => { vaultIndexCache = null; });
+try { fs.watch(OBSIDIAN_DB_PATH, { persistent: false }, () => { vaultIndexCache = null; }); } catch (_) {}
+
 
 // ============================================
 // SYSTEM MAP HIGHLIGHTS — extract two important rows (POC / Reconciliation / Normalization)
